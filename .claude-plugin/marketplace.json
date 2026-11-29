@@ -1,0 +1,14 @@
+{
+  "name": "ai-workbench",
+  "description": "The ai-workbench skill collection",
+  "owner": {
+    "name": "Jonah Wodarz"
+  },
+  "plugins": [
+    {
+      "name": "ai-workbench",
+      "source": "./",
+      "description": "All ai-workbench skills as one plugin. The five design skills also ship on their own as the creative-design plugin; install one or the other."
+    }
+  ]
+}
