@@ -11,6 +11,7 @@ The skills use the open `SKILL.md` format, which several agents read (Claude, Cl
 | [`skills/`](skills/) | Skills, one folder each. `doc-kit` carries scripts and tests, its own changelog and `doc-kit-v*` tags |
 | [`playbooks/`](playbooks/) | Repeatable workflows with their run logs |
 | [`tools/`](tools/) | doclint configured for this repo's playbook library; `export_public.py` and its deny list |
+| [`.claude-plugin/`](.claude-plugin/) | Plugin manifest and a one-plugin marketplace: all skills as the Claude Code plugin `ai-workbench` |
 | [`publish/`](publish/) | Files that exist only in the public bundle repo [`creative-design`](https://github.com/jonah-wodarz/creative-design) |
 
 ## Skills
@@ -30,7 +31,14 @@ The skills use the open `SKILL.md` format, which several agents read (Claude, Cl
 ## Install
 
 - **Claude (web, desktop):** zip a skill folder from `skills/` (`cd skills && zip -r <name>.zip <name>`) and upload it under Settings → Skills. See [package-skill-for-upload](playbooks/package-skill-for-upload.md).
-- **Claude Code:** copy a skill folder to `~/.claude/skills/<name>/` (personal) or `.claude/skills/<name>/` (project).
+- **Claude Code:** install every skill as one plugin:
+
+  ```
+  claude plugin marketplace add jonah-wodarz/ai-workbench
+  claude plugin install ai-workbench@ai-workbench
+  ```
+
+  The five design skills also ship as the [`creative-design`](https://github.com/jonah-wodarz/creative-design) plugin; install one or the other, not both. The plugin carries no hooks; wire them by hand from [`setup/`](setup/README.md). For a single skill, copy its folder to `~/.claude/skills/<name>/` (personal) or `.claude/skills/<name>/` (project).
 - **Other agents:** most read `SKILL.md` folders from their own skills directory; see the agent's docs.
 
 ## Checks
@@ -40,6 +48,7 @@ The skills use the open `SKILL.md` format, which several agents read (Claude, Cl
 - handoff: `python skills/handoff/scripts/build.py <template> skills/handoff/assets/examples/<template>.json --validate` per template; `python skills/handoff/scripts/sync_shared.py --check`.
 - Skill folders: `python skills/setup-retro/scripts/check_skills.py skills`.
 - Claude Code hooks: `python -m unittest discover -s setup/claude-code/tests`.
+- Plugin and marketplace manifests: `claude plugin validate .` and `claude plugin validate .claude-plugin/marketplace.json`.
 
 ## Publishing the design bundle
 
