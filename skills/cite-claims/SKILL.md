@@ -7,17 +7,29 @@ argument-hint: "<outline.md> [section] | verify <file.md>"
 
 Source finding for a paper the user writes. The user decides what to cite; this skill finds, screens and checks. It never writes prose for the paper.
 
-Tools: `paper-search` (literature search), `zotero-cli` (library), `scripts/screen.py` (this folder). Settings come from `paper.toml` next to the outline, if it exists: `[sources] cutoff`, `databases`, `zotero_collection`. Tiers and venue checks: [references/tiers.md](references/tiers.md).
+Tools: `paper-search` (literature search), `zotero-cli` (library), `scripts/screen.py` (this folder). Tiers and venue checks: [references/tiers.md](references/tiers.md).
+
+Settings come from `paper.toml` next to the outline, if it exists:
+
+| Setting | Use |
+|---|---|
+| `[sources] cutoff` | `screen.py --cutoff`: hard upper date |
+| `[sources] prefer_from` | `screen.py --prefer-from`: soft lower date. Older sources stay in the list, flagged; propose one only when it is foundational and say why |
+| `[sources] databases` | Databases the method section names |
+| `[zotero] group_id`, `library` | Shared group library. When `group_id` is not 0, run **every** `zotero-cli` call with `ZOTERO_LIBRARY_TYPE=group ZOTERO_LIBRARY_ID=<group_id>` set for that command; never use `zotero-cli library switch` (it persists) |
+| `[zotero] collection` | Where picks are filed |
+
+Set `PYTHONUTF8=1` for `zotero-cli` and `paper-search`, or non-ASCII author names come out garbled on Windows.
 
 ## Find: `/cite-claims <outline.md> [section]`
 
 1. **List the claims.** Read the outline (or the named section). Pick out every statement that needs a source: facts, figures, definitions, "Quelle"/"Beleg" placeholders. Show them as a numbered list with the line number and a one-line search intent. Ask the user to confirm, drop or add claims before searching. Do one section at a time if there are more than ~10.
-2. **Check the library first.** `zotero-cli --json search "<terms>" --limit 5` for each claim; a fitting item already in Zotero beats a new one.
+2. **Check the library first.** `zotero-cli --json search "<terms>" --limit 5` for each claim; a fitting item already in Zotero beats a new one. With a group library, also search My Library (without the group variables): an item found only there must be copied to the group before the user cites it.
 3. **Search.** Per claim, 1-2 English queries (translate German terms precisely, see tiers.md). Save the output, then screen it:
 
    ```bash
    paper-search search "<query>" -n 5 -s fast > results-<n>.json
-   python <skill-dir>/scripts/screen.py results-<n>.json [--cutoff YYYY-MM-DD]
+   python <skill-dir>/scripts/screen.py results-<n>.json [--cutoff YYYY-MM-DD] [--prefer-from YYYY-MM-DD]
    ```
 
    Use `-s dblp` to confirm CS venues. Figures and company facts (market size, adoption rates, company examples) are rarely in these indexes: search the web for the primary publisher (annual report, statistics office, industry association) and treat them as tier 3. Never use Sci-Hub.
@@ -32,10 +44,10 @@ Tools: `paper-search` (literature search), `zotero-cli` (library), `scripts/scre
 5. **File the picks.** For each candidate the user picks:
 
    ```bash
-   zotero-cli --json add doi <doi> -c "<zotero_collection>" --create-collections --if-exists file
+   zotero-cli --json add doi <doi> -c "<collection>" --create-collections --if-exists file
    ```
 
-   Use `add url` for web sources (Zotero saves a snapshot and the access date). Read the citation key back (`zotero-cli --json get metadata <key>` → `citationKey`).
+   With a group library, prefix the command with the two group variables: picks then land in the shared library, where co-authors see them. Use `add url` for web sources (Zotero saves a snapshot and the access date). Read the citation key back (`zotero-cli --json get metadata <key>` → `citationKey`).
 6. **Mark the outline.** With the user's OK, append the citation to the claim's line, followed by a status comment: `[@citekey] <!-- verify: abstract -->`. Change nothing else in the outline.
 
 ## Verify: `/cite-claims verify <file.md>`

@@ -50,6 +50,25 @@ class Dates(unittest.TestCase):
         self.assertIn("AFTER CUTOFF", flags["next year, year only"])
 
 
+class PreferFrom(unittest.TestCase):
+    def test_flagged_not_dropped(self):
+        rows = screen.screen([paper("old", doi="10.1145/1", date_="2020-05-22")], prefer_from=date(2023, 1, 1))
+        self.assertEqual(len(rows), 1)
+        self.assertIn("older than preferred: keep if foundational", rows[0]["flags"])
+
+    def test_year_only_same_year_not_older(self):
+        rows = screen.screen([paper("y", doi="10.1145/1", date_="2023-01-01")], prefer_from=date(2023, 6, 1))
+        self.assertEqual(rows[0]["flags"], [])
+
+    def test_ranked_lower_within_tier_only(self):
+        rows = screen.screen([
+            paper("old acm", doi="10.1145/1", date_="2020-05-22", cites=5000),
+            paper("new acm", doi="10.1145/2", date_="2024-03-03", cites=3),
+            paper("new unknown", doi="10.99999/3", date_="2024-03-03", cites=900),
+        ], prefer_from=date(2023, 1, 1))
+        self.assertEqual([r["title"] for r in rows], ["new acm", "old acm", "new unknown"])
+
+
 class Screen(unittest.TestCase):
     def test_dedupe_by_doi_and_title(self):
         rows = screen.screen([

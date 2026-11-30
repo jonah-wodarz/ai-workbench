@@ -144,14 +144,24 @@ def locator_problems(text):
 
 # ---------- Zotero ----------
 
-def lookup_citekeys(keys, style="apa", post=None):
-    """Ask Better BibTeX which keys exist. Returns (found, unknown, duplicates)."""
+class LibraryError(Exception):
+    """Better BibTeX rejected the request, e.g. an unknown library name."""
+
+
+def lookup_citekeys(keys, style="apa", post=None, library=None):
+    """Ask Better BibTeX which keys exist (in `library`, or My Library).
+
+    Returns (found, unknown, duplicates)."""
     if not keys:
         return [], [], []
     post = post or _post_json
-    body = {"jsonrpc": "2.0", "method": "item.pandoc_filter",
-            "params": {"style": style, "asCSL": True, "citekeys": list(keys)}}
-    result = post(BBT_URL, body)["result"]
+    params = {"style": style, "asCSL": True, "citekeys": list(keys)}
+    if library:
+        params["libraryID"] = library
+    response = post(BBT_URL, {"jsonrpc": "2.0", "method": "item.pandoc_filter", "params": params})
+    if "error" in response:
+        raise LibraryError(response["error"].get("message", str(response["error"])))
+    result = response["result"]
     errors = result.get("errors", {})
     found = [k for k in keys if k in result.get("items", {})]
     unknown = [k for k in keys if errors.get(k) == 0]
@@ -201,7 +211,7 @@ def write_claude_block(path):
     return "appended block to CLAUDE.md"
 
 
-def run_check(text, style="apa", offline=False, post=None):
+def run_check(text, style="apa", offline=False, post=None, library=None):
     """Returns (errors, warnings), each a list of strings."""
     errors, warnings = [], []
     for line in find_ai_drafts(text):
@@ -212,14 +222,22 @@ def run_check(text, style="apa", offline=False, post=None):
     keys = find_citekeys(text)
     if offline:
         warnings.append("offline: %d citation keys not checked against Zotero" % len(keys))
+        return errors, warnings
+    where = "library '%s'" % library if library else "Zotero"
+    try:
+        _, unknown, duplicates = lookup_citekeys(keys, style, post, library)
+        in_personal = []
+        if library and unknown:
+            in_personal, _, _ = lookup_citekeys(unknown, style, post)
+    except LibraryError as e:
+        errors.append("Better BibTeX: %s: check [zotero] library in paper.toml" % e)
+    except (urllib.error.URLError, OSError) as e:
+        errors.append("Zotero/Better BibTeX not reachable (%s): start Zotero or use --offline" % e)
     else:
-        try:
-            _, unknown, duplicates = lookup_citekeys(keys, style, post)
-        except (urllib.error.URLError, OSError) as e:
-            errors.append("Zotero/Better BibTeX not reachable (%s): start Zotero or use --offline" % e)
-        else:
-            errors += ["@%s: not in Zotero" % k for k in unknown]
-            errors += ["@%s: citation key used by several items" % k for k in duplicates]
+        for k in unknown:
+            hint = ": it is in My Library, copy it to the group" if k in in_personal else ""
+            errors.append("@%s: not in %s%s" % (k, where, hint))
+        errors += ["@%s: citation key used by several items" % k for k in duplicates]
     return errors, warnings
 
 
@@ -235,6 +253,9 @@ def pandoc_command(pandoc, source, output, config):
            "-o", str(output)]
     if paper.get("lang"):
         cmd[2:2] = ["-M", "lang=%s" % paper["lang"]]
+    library = config.get("zotero", {}).get("library")
+    if library:
+        cmd[2:2] = ["-M", "zotero_library=%s" % library]
     return cmd
 
 
@@ -243,7 +264,7 @@ def cmd_build(md_path, draft=False, output=None, run=subprocess.run, post=None):
     config = load_config(md_path.parent)
     style = config.get("paper", {}).get("csl_style", "apa")
     text = md_path.read_text(encoding="utf-8")
-    errors, warnings = run_check(text, style, post=post)
+    errors, warnings = run_check(text, style, post=post, library=config.get("zotero", {}).get("library"))
     drafts = find_ai_drafts(text)
     if draft:
         errors = [e for e in errors if "AI draft marker" not in e]
@@ -285,8 +306,10 @@ def main(argv=None):
         return 0
     if args.cmd == "check":
         path = Path(args.file)
-        style = load_config(path.parent).get("paper", {}).get("csl_style", "apa")
-        errors, warnings = run_check(path.read_text(encoding="utf-8"), style, args.offline)
+        config = load_config(path.parent)
+        style = config.get("paper", {}).get("csl_style", "apa")
+        errors, warnings = run_check(path.read_text(encoding="utf-8"), style, args.offline,
+                                     library=config.get("zotero", {}).get("library"))
         for e in errors:
             print("ERROR  " + e)
         for w in warnings:

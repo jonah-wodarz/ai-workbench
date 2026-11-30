@@ -14,12 +14,15 @@ Run the script from this skill's folder: `python <skill-dir>/scripts/paper.py <c
 | Command | Does |
 |---|---|
 | `init [dir]` | Writes `paper.toml` (settings) and a rules block into `CLAUDE.md`; never overwrites an existing `paper.toml`, updates the block in place |
-| `check <file.md>` | Errors: AI-draft markers left, citation keys not in Zotero, keys used twice. Warnings: page numbers without label, `f.`/`ff.`. `--offline` skips the Zotero lookup |
+| `check <file.md>` | Errors: AI-draft markers left, citation keys not in Zotero (or not in the configured group library, with a hint when the item is only in My Library), keys used twice. Warnings: page numbers without label, `f.`/`ff.`. `--offline` skips the Zotero lookup |
 | `build <file.md>` | Runs `check`, translates German locators (`S.` → `p.`, `Abs.` → `para.`, …) and writes `build/<name>.docx`. Refuses while a draft marker is left. `--draft` builds anyway, adds a visible notice to each draft, and names the file `<name>.DRAFT.docx` |
 
 ## After `init`
 
-Tell the user to fill in `paper.toml` (`cutoff`, `databases`, `zotero_collection` are used by `cite-claims`) and to read the block added to `CLAUDE.md`: it defines Claude's role and the draft-marker rule for this folder.
+Tell the user to fill in `paper.toml` and to read the block added to `CLAUDE.md`: it defines Claude's role and the draft-marker rule for this folder.
+
+- `[zotero] library` (name) and `group_id`: for a paper written with others, the shared group library (`zotero-cli library list` shows both). `check` and `build` then resolve citation keys in that library only, so every citation in the Word document points at an item all co-authors have.
+- `[sources]` and `[zotero] collection` are used by `cite-claims`.
 
 ## After `build`
 

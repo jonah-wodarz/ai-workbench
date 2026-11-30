@@ -17,3 +17,7 @@ Skills for writing graded papers with Zotero, built for the `research` preset in
     - `tests/test_screen.py` — 10 tests.
 - **Changed**
   - `README.md` — both skills in *Skills* and *Checks*; credit for `zotero.lua`.
+- **Group libraries and soft date preference** (follow-up on `research-skills`)
+  - `paper.toml`: new `[zotero]` section (`library`, `group_id`, `collection`; replaces `[sources] zotero_collection`) and `[sources] prefer_from`.
+  - `paper-project`: `check` resolves keys in the configured library and hints when an item is only in My Library; unknown library names are reported; `build` passes `-M zotero_library=<name>` to the filter. 4 new tests (33 total).
+  - `cite-claims`: every `zotero-cli` call uses `ZOTERO_LIBRARY_TYPE`/`ZOTERO_LIBRARY_ID` per command when a group is set (never `library switch`); `screen.py --prefer-from` flags older sources and ranks them lower within their tier, never drops them. 3 new tests (13 total).

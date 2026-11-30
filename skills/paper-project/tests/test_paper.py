@@ -12,12 +12,23 @@ sys.path.insert(0, str(SKILL / "scripts"))
 import paper  # noqa: E402
 
 
-def fake_bbt(known, duplicates=()):
-    """A stand-in for Better BibTeX's item.pandoc_filter."""
+def fake_bbt(known, duplicates=(), groups=None):
+    """A stand-in for Better BibTeX's item.pandoc_filter.
+
+    `known` are the keys in My Library; `groups` maps a library name to its keys."""
+    groups = groups or {}
+
     def post(url, body):
         keys = body["params"]["citekeys"]
-        items = {k: {"id": k} for k in keys if k in known}
-        errors = {k: 0 for k in keys if k not in known and k not in duplicates}
+        library = body["params"].get("libraryID")
+        if library is not None:
+            if library not in groups:
+                return {"error": {"code": -32603, "message": "could not find library %s" % library}}
+            known_here = groups[library]
+        else:
+            known_here = known
+        items = {k: {"id": k} for k in keys if k in known_here}
+        errors = {k: 0 for k in keys if k not in known_here and k not in duplicates}
         errors.update({k: 2 for k in keys if k in duplicates})
         return {"result": {"items": items, "errors": errors}}
     return post
@@ -105,6 +116,25 @@ class Check(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertIn("offline", warnings[0])
 
+    def test_group_library(self):
+        bbt = fake_bbt({"mine"}, groups={"Team": {"shared"}})
+        errors, _ = paper.run_check("[@shared]", post=bbt, library="Team")
+        self.assertEqual(errors, [])
+
+    def test_key_only_in_personal_library_gets_hint(self):
+        bbt = fake_bbt({"mine"}, groups={"Team": {"shared"}})
+        errors, _ = paper.run_check("[@shared; @mine; @nowhere]", post=bbt, library="Team")
+        self.assertEqual(errors, [
+            "@mine: not in library 'Team': it is in My Library, copy it to the group",
+            "@nowhere: not in library 'Team'",
+        ])
+
+    def test_unknown_library_name(self):
+        errors, _ = paper.run_check("[@a]", post=fake_bbt({"a"}, groups={"Team": set()}), library="Taem")
+        self.assertEqual(len(errors), 1)
+        self.assertIn("could not find library Taem", errors[0])
+        self.assertIn("[zotero] library", errors[0])
+
     def test_zotero_down(self):
         def down(url, body):
             raise OSError("connection refused")
@@ -137,6 +167,8 @@ class Init(unittest.TestCase):
         cfg = tomllib.loads(paper.TEMPLATE_TOML.read_text(encoding="utf-8"))
         self.assertEqual(cfg["paper"]["csl_style"], "apa")
         self.assertIn("cutoff", cfg["sources"])
+        self.assertIn("prefer_from", cfg["sources"])
+        self.assertEqual(cfg["zotero"]["group_id"], 0)
 
 
 class Build(unittest.TestCase):
@@ -171,6 +203,14 @@ class Build(unittest.TestCase):
         self.assertIn("zotero_csl_style=apa", cmd)
         self.assertIn("lang=de-DE", cmd)
         self.assertIn("p. 552", (self.dir / "build" / "kapitel1.normalized.md").read_text(encoding="utf-8"))
+
+    def test_build_uses_group_library(self):
+        with open(self.dir / "paper.toml", "a", encoding="utf-8") as f:
+            f.write('[zotero]\nlibrary = "Team"\ngroup_id = 42\n')
+        md = self.write("Text [@shared].")
+        code, errors, _, _ = paper.cmd_build(md, run=self.run_fake, post=fake_bbt(set(), groups={"Team": {"shared"}}))
+        self.assertEqual((code, errors), (0, []))
+        self.assertIn("zotero_library=Team", self.calls[0])
 
     def test_build_refuses_draft(self):
         md = self.write("::: {.ai-draft}\nText [@a].\n:::\n")
