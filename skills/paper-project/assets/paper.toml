@@ -1,0 +1,13 @@
+# paper-project settings. Read by paper-project and cite-claims.
+
+[paper]
+lang = "de-DE"        # document language
+csl_style = "apa"     # Zotero style ID; in Word, also pick it under Zotero > Document Preferences
+
+[sources]
+cutoff = ""           # YYYY-MM-DD: cite-claims flags sources published after this date; "" = none
+databases = []        # databases the method section names, e.g. ["Web of Science", "Scopus"]
+zotero_collection = ""  # collection cite-claims files new items into, e.g. "E-Business/Kapitel 1"
+
+[tools]
+pandoc = ""           # path to pandoc if it is not on PATH

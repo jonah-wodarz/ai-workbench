@@ -26,6 +26,8 @@ The skills use the open `SKILL.md` format, which several agents read (Claude, Cl
 | [`fair-practice-questions`](skills/fair-practice-questions/SKILL.md) | Write practice questions that can't be answered by test-wiseness |
 | [`doc-kit`](skills/doc-kit/SKILL.md) | Scaffold and lint a docs project with a config-driven lint (`doclint`); generates the system map page |
 | [`handoff`](skills/handoff/SKILL.md) | Build an HTML page in place of a long report: overview, decision brief, explainer |
+| [`paper-project`](skills/paper-project/SKILL.md) | Write a paper in Markdown with Zotero citations; check it (AI-draft markers, unknown keys) and build a `.docx` with live Zotero fields |
+| [`cite-claims`](skills/cite-claims/SKILL.md) | Find, screen and file sources for each claim in an outline; verify citations against full texts |
 
 ## Install
 
@@ -38,6 +40,8 @@ The skills use the open `SKILL.md` format, which several agents read (Claude, Cl
 - Playbooks: `python tools/doclint.py` from the repo root (Python 3.7+, standard library only).
 - doc-kit: `python -m unittest discover -s skills/doc-kit/tests` (Python 3.8+ for the tests; the lint itself runs on 3.7+). Regression against a copy of the Wayfarer project: `python evals/regression/wayfarer/regression_wayfarer.py <wayfarer-copy> skills/doc-kit`.
 - handoff: `python skills/handoff/scripts/build.py <template> skills/handoff/assets/examples/<template>.json --validate` per template; `python skills/handoff/scripts/sync_shared.py --check`.
+- paper-project: `python -m unittest discover -s skills/paper-project/tests` (Python 3.11+).
+- cite-claims: `python -m unittest discover -s skills/cite-claims/tests`.
 - Skill folders: `python skills/setup-retro/scripts/check_skills.py skills`.
 - Claude Code hooks: `python -m unittest discover -s setup/claude-code/tests`.
 
@@ -46,6 +50,8 @@ The skills use the open `SKILL.md` format, which several agents read (Claude, Cl
 `python tools/export_public.py <path-to-creative-design-clone>` copies the five design skills and the files in `publish/creative-design/` into the public repo folder and runs every check, including a deny list for personal terms. Skill text stays generic; personal trigger phrases live in the hook router's pattern file.
 
 ## Credits
+
+`paper-project` ships Better BibTeX's `zotero.lua` Pandoc filter unchanged (MIT, Emiliano Heyns; see `skills/paper-project/vendor/NOTICE.md`).
 
 `interrogate` adapts the round-based questioning of [`grilling`](https://github.com/mattpocock/skills) by Matt Pocock (MIT). Several revisions follow ideas from his `writing-for-agents` and `wayfinder` skills.
 
