@@ -1,0 +1,2 @@
+# Keep the vendored filter byte-identical (its SHA-256 is pinned in vendor/NOTICE.md).
+vendor/zotero.lua -text
