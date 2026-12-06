@@ -1,5 +1,7 @@
 """Tests for screen.py. Run: python -m unittest discover -s skills/cite-claims/tests"""
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -8,6 +10,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import screen  # noqa: E402
+
+SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "screen.py"
 
 
 def paper(title, doi="", date_="2024-05-03T00:00:00", source="openalex", authors="Ann Lee; Bo Kim", cites=0, url=""):
@@ -26,6 +30,9 @@ class Tier(unittest.TestCase):
     def test_unknown_and_check(self):
         self.assertEqual(screen.tier_of(paper("a", doi="10.63345/jqst.v2i1.187"))[1], "unknown")
         self.assertEqual(screen.tier_of(paper("a", doi="10.3390/x"))[1], "check")
+
+    def test_oxford_up(self):
+        self.assertEqual(screen.tier_of(paper("a", doi="10.1093/qje/qjae044")), ("Oxford UP", "publisher"))
 
 
 class Dates(unittest.TestCase):
@@ -105,6 +112,19 @@ class Screen(unittest.TestCase):
                 self.assertEqual(rows[0]["publisher"], "ACM")
             finally:
                 Path(f.name).unlink()
+
+    def test_non_ascii_output_under_isolated_mode(self):
+        """python -I ignores PYTHONUTF8; output must not crash on a cp1252 console."""
+        data = {"papers": [paper("Społeczne ‐ AI 😀", doi="10.1145/1")]}
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
+            json.dump(data, f)
+        try:
+            env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+            proc = subprocess.run([sys.executable, "-I", str(SCRIPT), f.name], capture_output=True, env=env)
+            self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
+            self.assertIn("Społeczne", proc.stdout.decode("utf-8"))
+        finally:
+            Path(f.name).unlink()
 
 
 if __name__ == "__main__":

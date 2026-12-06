@@ -26,7 +26,10 @@ PUBLISHERS = {
     "10.1057": ("Palgrave", "publisher"), "10.1108": ("Emerald", "publisher"),
     "10.14778": ("VLDB", "publisher"), "10.1038": ("Nature", "publisher"),
     "10.1126": ("Science", "publisher"), "10.1609": ("AAAI", "publisher"),
-    "10.5220": ("SciTePress", "publisher"),
+    "10.5220": ("SciTePress", "publisher"), "10.1093": ("Oxford UP", "publisher"),
+    "10.1017": ("Cambridge UP", "publisher"), "10.1086": ("U Chicago Press", "publisher"),
+    "10.1257": ("AEA", "publisher"), "10.1561": ("now publishers", "publisher"),
+    "10.1515": ("De Gruyter", "publisher"), "10.3386": ("NBER", "preprint"),
     "10.3390": ("MDPI", "check"), "10.3389": ("Frontiers", "check"),
     "10.48550": ("arXiv", "preprint"), "10.2139": ("SSRN", "preprint"),
 }
@@ -131,6 +134,9 @@ def main(argv=None):
     ap.add_argument("--prefer-from", type=date.fromisoformat, help="soft lower date (YYYY-MM-DD)")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):  # python -I ignores PYTHONUTF8; cp1252 consoles choke on names
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     rows = screen(load(args.files), args.cutoff, args.prefer_from)
     print(json.dumps(rows, ensure_ascii=False, indent=1) if args.json else to_markdown(rows))
     return 0

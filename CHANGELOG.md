@@ -21,3 +21,35 @@ Skills for writing graded papers with Zotero, built for the `research` preset in
   - `paper.toml`: new `[zotero]` section (`library`, `group_id`, `collection`; replaces `[sources] zotero_collection`) and `[sources] prefer_from`.
   - `paper-project`: `check` resolves keys in the configured library and hints when an item is only in My Library; unknown library names are reported; `build` passes `-M zotero_library=<name>` to the filter. 4 new tests (33 total).
   - `cite-claims`: every `zotero-cli` call uses `ZOTERO_LIBRARY_TYPE`/`ZOTERO_LIBRARY_ID` per command when a group is set (never `library switch`); `screen.py --prefer-from` flags older sources and ranks them lower within their tier, never drops them. 3 new tests (13 total).
+- **Fixes from the first stress test** (an 800-word draft of a seminar introduction, run end to end)
+  - `paper-project` build:
+    - Author-in-text citations (`@key [S. 3]`) were left as plain text. The filter now gets `-M zotero_author_in_text=true`.
+    - En-dash page ranges lost their end page (`17–18` → `17`). Ranges are now written with a hyphen.
+    - Status comments between a citation and the period left `(…) .`. HTML comments are now removed before Pandoc runs.
+    - New: the `.docx` is inspected after the build. Citations left as plain text are errors; lost locators and spaces before punctuation are warnings. This would have caught all three defects above.
+    - `--draft` lists every marker it overrode.
+    - The draft notice can be set in `[paper] draft_notice`.
+    - The intermediate `normalized.md` goes to a temp folder (`--keep` keeps it).
+  - `paper-project` check:
+    - Gap markers (`[SOURCE MISSING: …]`, `[OPEN: …]`, any upper-case label in the paper's language) are errors.
+    - `verify:`, `partly:` and `unread` comments are warnings.
+    - Keys inside HTML comments are ignored.
+    - An `OK` line says how many keys were looked up, so a pass can be told apart from a skipped lookup.
+  - `paper-project` rules block:
+    - Open decisions get an `[OPEN: …]` marker and no text written around them.
+    - New drafting rules: keep the outline's weighting; use several explained examples; prefer terms in the paper's language over English abbreviations; take figures only from the source file; keep status comments.
+  - `paper.py` and `screen.py` force UTF-8 output: `python -I` ignores `PYTHONUTF8`, and a cp1252 console crashed on names.
+  - `cite-claims`:
+    - New `scripts/venue.py`: an OpenAlex lookup by DOI (venue, core and ranking lists, retracted, suspected hijacked, known versions). It replaces dblp, which now blocks scripted requests.
+    - `screen.py` knows Oxford UP, Cambridge UP, Chicago, AEA, now, De Gruyter, and NBER (as preprint).
+    - Find workflow changes:
+      - At most 3 searches at a time.
+      - Read the source itself before proposing: table of contents for books, the document for grey sources, never a snippet.
+      - Read each new item back after filing: fix the metadata and set `citationKey` with `edit --field`.
+      - Attach files the user saves in the browser instead of using the Connector, which duplicates items.
+    - Verify workflow, now in `references/verify.md`:
+      - Checks all citations not yet `verified:`.
+      - Confirms that the file is the item and is the published version (otherwise a section locator instead of a page).
+      - Uses printed page numbers, copies figures from the file, and flags secondary data.
+    - `tiers.md`: OpenAlex venue check, secondary data, a table of versions and page numbers.
+  - Tests: `test_paper.py` 53 (was 33); `test_screen.py` 15 (was 13); new `test_venue.py` 7.

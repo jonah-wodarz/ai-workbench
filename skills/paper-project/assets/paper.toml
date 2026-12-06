@@ -3,6 +3,7 @@
 [paper]
 lang = "de-DE"        # document language
 csl_style = "apa"     # Zotero style ID; in Word, also pick it under Zotero > Document Preferences
+draft_notice = ""     # notice at the top of each AI draft in --draft builds, in the paper's language; "" = English default
 
 [sources]
 cutoff = ""           # YYYY-MM-DD: cite-claims flags sources published after this date; "" = none
