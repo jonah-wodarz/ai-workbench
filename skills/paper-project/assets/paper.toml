@@ -3,11 +3,17 @@
 [paper]
 lang = "de-DE"        # document language
 csl_style = "apa"     # Zotero style ID; in Word, also pick it under Zotero > Document Preferences
+draft_notice = ""     # notice at the top of each AI draft in --draft builds, in the paper's language; "" = English default
 
 [sources]
 cutoff = ""           # YYYY-MM-DD: cite-claims flags sources published after this date; "" = none
+prefer_from = ""      # YYYY-MM-DD: older sources are flagged and ranked lower, never dropped; "" = none
 databases = []        # databases the method section names, e.g. ["Web of Science", "Scopus"]
-zotero_collection = ""  # collection cite-claims files new items into, e.g. "E-Business/Kapitel 1"
+
+[zotero]
+library = ""          # "" = My Library; or a group library's name exactly as Zotero shows it
+group_id = 0          # that group's ID (zotero-cli library list); 0 = My Library
+collection = ""       # collection cite-claims files new items into, e.g. "Paper/Chapter 1"
 
 [tools]
 pandoc = ""           # path to pandoc if it is not on PATH
