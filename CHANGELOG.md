@@ -52,4 +52,5 @@ Skills for writing graded papers with Zotero, built for the `research` preset in
       - Confirms that the file is the item and is the published version (otherwise a section locator instead of a page).
       - Uses printed page numbers, copies figures from the file, and flags secondary data.
     - `tiers.md`: OpenAlex venue check, secondary data, a table of versions and page numbers.
+    - `verify.md`: printed page numbers missing from the text layer are read from a rendered page (`read --format image`, needs PyMuPDF) before asking the user.
   - Tests: `test_paper.py` 53 (was 33); `test_screen.py` 15 (was 13); new `test_venue.py` 7.
