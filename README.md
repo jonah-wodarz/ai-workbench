@@ -29,6 +29,8 @@ The skills use the open `SKILL.md` format, which several agents read (Claude, Cl
 | [`paper-project`](skills/paper-project/SKILL.md) | Write a paper in Markdown with Zotero citations; check it (AI-draft and gap markers, unknown keys) and build a `.docx` with live Zotero fields, inspected after the build |
 | [`cite-claims`](skills/cite-claims/SKILL.md) | Find, screen (incl. an OpenAlex venue check) and file sources for each claim in an outline; verify citations against full texts |
 
+`paper-project` and `cite-claims` work as a pair: the playbook [Write a paper with Zotero citations](playbooks/write-a-paper-with-zotero.md) covers setup and the whole workflow, from outline to Word.
+
 ## Install
 
 - **Claude (web, desktop):** zip a skill folder from `skills/` (`cd skills && zip -r <name>.zip <name>`) and upload it under Settings → Skills. See [package-skill-for-upload](playbooks/package-skill-for-upload.md).

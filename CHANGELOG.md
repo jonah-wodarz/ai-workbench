@@ -21,6 +21,10 @@ Skills for writing graded papers with Zotero, built for the `research` preset in
   - `paper.toml`: new `[zotero]` section (`library`, `group_id`, `collection`; replaces `[sources] zotero_collection`) and `[sources] prefer_from`.
   - `paper-project`: `check` resolves keys in the configured library and hints when an item is only in My Library; unknown library names are reported; `build` passes `-M zotero_library=<name>` to the filter. 4 new tests (33 total).
   - `cite-claims`: every `zotero-cli` call uses `ZOTERO_LIBRARY_TYPE`/`ZOTERO_LIBRARY_ID` per command when a group is set (never `library switch`); `screen.py --prefer-from` flags older sources and ranks them lower within their tier, never drops them. 3 new tests (13 total).
+- **Workflow playbook**
+  - `playbooks/write-a-paper-with-zotero.md`: setup, the 8 steps from outline to Word, markers and comments, team papers, gotchas. Status `draft` after 1 run.
+  - `playbooks/runs/write-a-paper-with-zotero.md`: run 1, the stress test.
+  - Linked from `README.md` and the playbook index.
 - **Fixes from the first stress test** (an 800-word draft of a seminar introduction, run end to end)
   - `paper-project` build:
     - Author-in-text citations (`@key [S. 3]`) were left as plain text. The filter now gets `-M zotero_author_in_text=true`.
